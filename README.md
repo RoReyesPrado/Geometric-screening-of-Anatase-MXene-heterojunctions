@@ -1,0 +1,2 @@
+# Systematic-Approach-for-Constructing-Tetragonal-Hexagonal-Heterojunctions
+Constructing 2D heterostructures requires solving  geometric problems related to lattice mismatch, orientation, and the definition of a compatible interface. In this work, we propose a systematic framework for constructing 2D heterostructures by describing and evaluating these geometrical relationships at the interface between two crystal lattices
