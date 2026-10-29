@@ -4,14 +4,25 @@ import matplotlib.pyplot as plt
 # =============================================================================
 # 1. LATTICE PARAMETERS (angstrom, degrees)
 # =============================================================================
-# Material A: anatase TiO2, tetragonal in-plane lattice
+
+#    |--------------------------------------------------------|
+#    | Material A: anatase TiO2, tetragonal in-plane lattice  |
+#    |--------------------------------------------------------|
 a_A = 3.784
 b_A = 3.784
 gamma_A = np.deg2rad(90.0)
-# Material B: Ti3C2 MXene, hexagonal in-plane lattice
+
+
+#    |--------------------------------------------------------|
+#    |  Material B: Ti3C2 MXene, hexagonal in-plane lattice  |
+#    |--------------------------------------------------------|
 a_B = 3.057
 b_B = 3.057
 gamma_B = np.deg2rad(120.0)
+
+# From materialsproject.org
+# TiO2: mp-390 ; https://next-gen.materialsproject.org/materials/mp-390
+# MXene-Ti3C2: mp-1094034 ; https://next-gen.materialsproject.org/materials/mp-1094034
 
 def lattice_matrix(a, b, gamma):
     """Construct a 2D lattice matrix with lattice vectors as columns."""
