@@ -1,3 +1,5 @@
+#ESTO ES UNA EXPANCION SIMETRICA, ES DECIR, SE EXPANDE PARA AMBOS LADOS EJES DE IGUAL FORMA
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
