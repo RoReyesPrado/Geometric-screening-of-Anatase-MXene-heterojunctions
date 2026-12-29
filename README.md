@@ -1,26 +1,91 @@
-# Tetragonal–hexagonal lattice matching
+# Lattice matching for TiO₂ / Ti₃C₂
 
-These scripts screen ordered in-plane lattice vectors for anatase TiO₂ and bare Ti₃C₂.
-They print selected candidates and display figures. They write no result files.
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/RoReyesPrado/Systematic-Approach-for-Constructing-Tetragonal-Hexagonal-Heterojunctions/blob/da15a0ca2523f7294ef295aada777207c5a43220/Quickstart_Colab.ipynb) · [Notebook](Quickstart_Colab.ipynb) · [Run locally](#run-in-vs-code) · [LaTeX table](docs/screening_table.tex)
 
-## Running the scans
+How much strain does a close geometric match require? We hold anatase TiO₂ fixed
+and map the ordered vectors of bare Ti₃C₂ onto the substrate. The searches compare
+relative Frobenius mismatch, peak absolute principal Green–Lagrange strain and atom count.
 
-Use Python 3.10 or later. Keep the scripts and lattice_metrics.py in the same directory.
+## Isotropic supercells
+
+| Search | Selected by | n | m | θ | Mismatch | Peak strain | Atoms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Rotation | Mismatch | 1 | 1 | +45° | **30.33%** | 103.22% | 17 |
+| Expansion | Mismatch | 7 | 6 | 0° | **73.05%** | 158.55% | 768 |
+| Expansion | Strain | 7 | 10 | 0° | 86.92% | **25.08%** | 1088 |
+| Joint | Mismatch | 5 | 6 | +45° | **25.88%** | 56.40% | 480 |
+| Joint | Strain | 7 | 10 | +45° | 32.00% | **25.08%** | 1088 |
+
+[Rotation](rotation.py) · Rigid rotation changes mismatch while both principal strains stay constant.
+
+![Primitive-cell mismatch and principal strains](docs/rotation.png)
+
+[Expansion](expansion_sy.py) · The navy outlines mark independent minima for 1 ≤ n, m ≤ 10.
+
+![Expansion at zero rotation](docs/expansion.png)
+
+[Joint search](rot_exp-sy.py) · The continuous surface uses r = m a₂/(n a₁). The strain map uses integer pairs.
+
+![Continuous mismatch and discrete peak strain](docs/joint.png)
+
+## Integer supercells
+
+[Matrix search](rot_exp_2x2.py) · Entries from −2 to 2 and positive determinants through 8
+give 61,504 ordered basis pairs and 324 sublattice pairs. Each determinant counts parent cells.
+
+| Minimum | det M | det N | Angle | Mismatch | Peak strain | Atoms |
+|---|---:|---:|---:|---:|---:|---:|
+| Zero-angle mismatch | 4 | 6 | 0° | **20.02%** | 32.88% | 78 |
+| Optimal mismatch and peak strain | 3 | 5 | +15.475° | **3.81%** | **5.16%** | 61 |
+
+![Independent minima at each determinant pair](docs/matrix.png)
+
+For the same 61-atom correspondence, rotation lowers mismatch from 26.73% to 3.81%.
+The signed strains remain +1.07% and +5.16%. Each tile minimizes its own objective.
+Determinant 7 is absent under these bounds. Gray denotes values above 100% in maps
+and surfaces. Surface heights stop at 105%. Rankings use the complete data.
+
+These geometric results are bounded by the search domain. External validation,
+atomic registry and DFT relaxation remain open.
+
+## Start in Colab
+
+1. Open the badge above and choose **Runtime → Run all**. A CPU is sufficient.
+2. Read the output below each cell. No manual upload is required.
+3. Change `limit` in section 2 and rerun sections 2 and 3 to explore other cell sizes.
+
+The badge links to a fixed notebook revision. Its setup cell loads the
+[corresponding Python sources](https://github.com/RoReyesPrado/Systematic-Approach-for-Constructing-Tetragonal-Hexagonal-Heterojunctions/tree/16a5916a11ccdb6bd39ba9fb5f0268fd83ad03c6) in Colab.
+
+## Run in VS Code
+
+Open the repository folder and select a Python 3.10+ interpreter with **Python: Select Interpreter**.
+Open a new terminal and run the following commands. On Windows, use
+`python3.10` in place of `python` if that is the interpreter you selected.
 
 ```sh
 python -m pip install -r requirements.txt
 python rotation.py
-python expansion_sy.py
-python rot_exp-sy.py
+python rotation.py --paper
+python expansion_sy.py --limit 10
+python rot_exp-sy.py --limit 10
+python rot_exp_2x2.py --max-index 2 --max-det 8
 python -m unittest -v
 ```
 
-Use `--no-plot` for terminal output alone. Use `--limit 10` to set the inclusive
-upper bound for both integer multipliers in the expansion and joint searches.
-The primitive rotation scan uses 0.1° increments and the joint scan uses 0.5°
-increments over [−180°, 180°]. The reported analytical optimum is checked
-against the sampled minimum. The continuous contour covers 0.5 ≤ r ≤ 1.6,
-where r = m a₂ / (n a₁). Only integer candidates enter the rankings.
+For notebook mode, install the VS Code Python and Jupyter extensions,
+open `Quickstart_Colab.ipynb`, select the same environment as the kernel and
+click **Run All**. Local files take precedence outside Colab.
+
+Use `--no-plot` for console output alone. Append `--save result.pdf` to save a
+new figure in PDF, SVG or PNG format. Existing files are protected.
+No CSV files are written.
+
+The rotation scan uses 0.1° steps and the joint scan uses 0.5° steps from −180° to 180°.
+The `--paper` option displays the full mismatch curve alone.
+
+<details>
+<summary>Geometry, references and numerical checks</summary>
 
 ## Conventions and method
 
@@ -52,20 +117,15 @@ for the Green–Lagrange tensor in crystal elasticity. E1 and E2 are its ordered
 eigenvalues multiplied by 100. The strain objective is max(|E1|, |E2|).
 For fixed n,m the deformation gradient is F(0)Rᵀ. Its singular values and
 principal strains are independent of angle. The joint scan reports the angle
-minimizing mismatch for each pair. Heat maps flag strains above 100% without
-clipping numerical results. Counts assume 12n² + 5m² atoms.
+minimizing mismatch for each pair. Counts assume 12n² + 5m² atoms.
 
-## Reference results
+Tests compare complex-vector residuals, singular stretches and an independent
+SVD alignment across all 61,504 ordered pairs. The 147 populated surface values agree
+within 10⁻⁹ percentage points. External benchmarking remains pending. Tested with Python 3.10.11, NumPy 2.2.6
+and Matplotlib 3.10.6.
 
-| Selection | n | m | Angle (°) | Mismatch (%) | E1 (%) | E2 (%) | Atoms |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Rotation | 1 | 1 | 45 | 30.3261 | +1.0729 | +103.2186 | 17 |
-| Expansion, mismatch | 7 | 6 | 0 | 73.0468 | +19.5158 | +158.5475 | 768 |
-| Expansion, strain | 7 | 10 | 0 | 86.9151 | −24.9743 | +25.0771 | 1088 |
-| Joint, mismatch | 5 | 6 | 45 | 25.8843 | −14.5327 | +56.4018 | 480 |
-| Joint, strain | 7 | 10 | 45 | 31.9999 | −24.9743 | +25.0771 | 1088 |
+</details>
 
-Tests compare all 100 pairs against complex-vector rotations and signed strains
-derived from singular stretches. The search covers isotropic integer multiples.
-It excludes general integer transformations, atomic registry, relaxation and
-energetics. Large cell strains limit physical interpretation of these candidates.
+### Acknowledgments
+
+OpenAI Codex assisted with Python implementation, numerical tests, visualization and documentation.

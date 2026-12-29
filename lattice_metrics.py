@@ -58,7 +58,7 @@ def candidate(n, m, theta, basis=B):
     return dict(n=n, m=m, n_over_m=n / m, theta_deg=float(np.degrees(theta)),
                 mismatch_pct=error, strain_min_pct=float(strains[0]),
                 strain_max_pct=float(strains[1]), max_abs_strain_pct=float(max(abs(strains))),
-                atoms=12 * n**2 + 5 * m**2)
+                area_a2=float(n**2 * np.linalg.det(A)), atoms=12 * n**2 + 5 * m**2)
 
 
 def pairs(limit, theta, basis=B):
@@ -68,13 +68,16 @@ def pairs(limit, theta, basis=B):
             for m in range(1, limit + 1)]
 
 
-def options(name, expansion=True):
+def options(name, argv, expansion=True):
     parser = argparse.ArgumentParser(description=name)
     if expansion:
         parser.add_argument("--limit", type=int, default=10)
+    else:
+        parser.add_argument("--paper", action="store_true", help="Show only the mismatch curve")
     parser.add_argument("--basis", choices=("coordinates", "canonical"), default="coordinates")
     parser.add_argument("--no-plot", action="store_true")
-    args = parser.parse_args()
+    parser.add_argument("--save", metavar="PATH", help="Save a new PNG, PDF or SVG")
+    args = parser.parse_args(argv)
     print(f"TiO2 3.784 A | Ti3C2 3.057 A | {args.basis} basis")
     return args, B if args.basis == "coordinates" else CANONICAL
 
@@ -90,31 +93,3 @@ def report(rows):
               f" {row['mismatch_pct']:13.4f} {row['strain_min_pct']:+9.4f}"
               f" {row['strain_max_pct']:+9.4f} {row['max_abs_strain_pct']:12.4f}"
               f" {row['atoms']:6}")
-
-
-def heatmaps(rows, limit):
-    import matplotlib.pyplot as plt
-
-    ticks = np.arange(0, limit, max(1, limit // 10))
-    for key, title in (("mismatch_pct", "Relative Frobenius mismatch"),
-                       ("max_abs_strain_pct", "Maximum absolute principal Green-Lagrange strain")):
-        fig, ax = plt.subplots(figsize=(8, 6), layout="constrained")
-        data = np.array([r[key] for r in rows]).reshape(limit, limit)
-        strain = key == "max_abs_strain_pct"
-        cmap = plt.get_cmap("viridis").copy()
-        cmap.set_over("#962d38")
-        image = ax.imshow(data, origin="lower", cmap=cmap, vmin=0,
-                          vmax=100 if strain else data.max())
-        fig.colorbar(image, ax=ax, label="%", extend="max" if strain else "neither")
-        ax.set_xticks(ticks, labels=ticks + 1)
-        ax.set_yticks(ticks, labels=ticks + 1)
-        ax.set(xlabel="Ti3C2 multiplier m", ylabel="TiO2 multiplier n", title=title)
-        if limit <= 10:
-            for (i, j), value in np.ndenumerate(data):
-                over = strain and value > 100
-                color = "white" if over or image.norm(value) < 0.5 else "black"
-                ax.text(j, i, ">100" if over else f"{value:.2f}", ha="center",
-                        va="center", fontsize=7, color=color)
-        best = min(rows, key=lambda r: (r[key], r["atoms"]))
-        ax.scatter(best["m"] - 1, best["n"] - 1, s=950, marker="s",
-                   facecolors="none", edgecolors="orange", linewidths=1.8)

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from lattice_metrics import A, B, heatmaps, mismatch, options, optimum, pairs, report
+from lattice_metrics import A, B, mismatch, options, optimum, pairs, report
 
 
 def scan(limit=10, step_deg=0.5, basis=B):
@@ -18,8 +18,8 @@ def scan(limit=10, step_deg=0.5, basis=B):
     return rows
 
 
-def main():
-    args, basis = options(__doc__)
+def main(argv=None):
+    args, basis = options(__doc__, argv)
     theta, rho, floor = optimum(basis)
     scale = np.linalg.norm(basis[:, 0]) / np.linalg.norm(A[:, 0])
     print(f"Continuous bound {floor:.6f}% at {np.degrees(theta):.2f} deg, "
@@ -29,25 +29,11 @@ def main():
     print(f"Grid minimum {grid['grid_mismatch_pct']:.6f}% at {grid['grid_theta_deg']:.1f} deg"
           f" (step 0.5 deg, 1 <= n,m <= {args.limit})")
     report(rows)
-    if args.no_plot:
-        return
-    import matplotlib.pyplot as plt
+    if not args.no_plot or args.save:
+        from figures import joint_plot, present
 
-    angles = np.linspace(-180, 180, 721)
-    ratios = np.linspace(0.5, 1.6, 221)
-    errors = mismatch(np.radians(angles), scale / ratios[:, None], basis)
-    fig, ax = plt.subplots(figsize=(8, 5), layout="constrained")
-    image = ax.contourf(angles, ratios, errors, levels=40, cmap="viridis")
-    for key, marker, label in (("mismatch_pct", "o", "Minimum mismatch"),
-                               ("max_abs_strain_pct", "x", "Minimum peak strain")):
-        best = min(rows, key=lambda r: (r[key], r["atoms"]))
-        ax.scatter(best["theta_deg"], scale / best["n_over_m"], marker=marker,
-                   color="white", label=label)
-    ax.set(xlabel="Rotation (deg)", ylabel="Length ratio r = m a2 / (n a1)")
-    ax.legend(facecolor="black", labelcolor="white")
-    fig.colorbar(image, ax=ax, label="Relative Frobenius mismatch (%)")
-    heatmaps(rows, args.limit)
-    plt.show()
+        present(joint_plot(rows, args.limit, basis), args)
+    return rows
 
 
 if __name__ == "__main__":
