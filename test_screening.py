@@ -1,6 +1,7 @@
 """Regression tests for determinant grids, limits and figure generation."""
 
 import io
+from itertools import product
 import runpy
 import unittest
 from contextlib import redirect_stdout
@@ -43,6 +44,37 @@ class MatrixScreening(unittest.TestCase):
                 cell = reference[:, dm - 1, dn - 1]
                 cell[:] = np.minimum(cell, values)
         np.testing.assert_allclose(maps, reference, atol=1e-9)
+
+    def test_full_grid_by_svd(self):
+        matrices = np.array(list(product(range(-2, 3), repeat=4))).reshape(-1, 2, 2)
+        det = np.rint(np.linalg.det(matrices)).astype(int)
+        keep = (det > 0) & (det <= 8)
+        matrices, det = matrices[keep], det[keep]
+        target = 3.784 * matrices[:, None]
+        parent = 3.057 * np.array([[.5, .5], [-np.sqrt(3)/2, np.sqrt(3)/2]])
+        source = parent @ matrices[None, :]
+        u, _, vt = np.linalg.svd(target @ source.swapaxes(-1, -2))
+        rotations = u @ vt
+        np.testing.assert_allclose(np.linalg.det(rotations), 1., rtol=0, atol=1e-12)
+        aligned = rotations @ source
+
+        def residual(y):
+            axes = (-1, -2)
+            return 100 * np.sqrt(np.sum((target-y)**2, axis=axes) / np.sum(target**2, axis=axes))
+
+        def peak(y):
+            ft = np.linalg.solve(y.swapaxes(-1, -2), target.swapaxes(-1, -2))
+            stretches = np.linalg.svd(ft, compute_uv=False)
+            return np.max(abs(50 * (stretches**2 - 1)), axis=-1)
+
+        strain = peak(source)
+        np.testing.assert_allclose(strain, peak(aligned), rtol=0, atol=1e-9)
+        direct = np.array([residual(source), residual(aligned), strain])
+        reference = np.full((3, 8, 8), np.nan)
+        for i, j in product(set(det), repeat=2):
+            block = direct[:, det == i][:, :, det == j]
+            reference[:, i-1, j-1] = block.min(axis=(1, 2))
+        np.testing.assert_allclose(scan()[0], reference, rtol=0, atol=1e-9, equal_nan=True)
 
     def test_default_grid(self):
         maps, winners, count, unique = scan()
