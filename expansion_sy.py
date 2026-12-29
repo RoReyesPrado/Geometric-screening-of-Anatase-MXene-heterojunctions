@@ -1,18 +1,18 @@
 """Integer isotropic supercells at zero relative rotation."""
 
-from lattice_metrics import heatmaps, options, pairs, report
+from lattice_metrics import options, pairs, report
 
 
-def main():
-    args, basis = options(__doc__)
+def main(argv=None):
+    args, basis = options(__doc__, argv)
     rows = pairs(args.limit, 0., basis)
     print(f"Zero rotation | 1 <= n,m <= {args.limit}")
     report(rows)
-    if not args.no_plot:
-        import matplotlib.pyplot as plt
+    if not args.no_plot or args.save:
+        from figures import expansion_plot, present
 
-        heatmaps(rows, args.limit)
-        plt.show()
+        present(expansion_plot(rows, args.limit), args)
+    return rows
 
 
 if __name__ == "__main__":

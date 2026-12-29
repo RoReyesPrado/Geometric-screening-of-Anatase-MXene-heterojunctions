@@ -1,0 +1,88 @@
+"""Regression tests for determinant grids, limits and figure generation."""
+
+import io
+import runpy
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+from figures import CAP, expansion_plot, joint_plot, matrix_plot
+from lattice_metrics import A, B, optimum, pairs, principal_strains, rotation
+from rot_exp_2x2 import column_hnf, integer_matrices, scan
+
+
+class MatrixScreening(unittest.TestCase):
+    def test_determinants_and_sublattices(self):
+        matrices = list(integer_matrices(2, 8))
+        self.assertEqual(len(matrices), 248)
+        for matrix, d in matrices:
+            self.assertAlmostEqual(np.linalg.det(A @ matrix) / np.linalg.det(A), d)
+            self.assertEqual(column_hnf(matrix), column_hnf(matrix @ [[1, 2], [0, 1]]))
+
+    def test_independent_small_grid(self):
+        maps = scan(1, 2)[0]
+        reference = np.full_like(maps, np.inf)
+        matrices = list(integer_matrices(1, 2))
+        for m, dm in matrices:
+            for n, dn in matrices:
+                x, y = A @ m, B @ n
+                u, _, vt = np.linalg.svd(x @ y.T)
+                aligned = u @ vt @ y
+                self.assertAlmostEqual(np.linalg.det(u @ vt), 1.)
+                s = np.linalg.svd(x @ np.linalg.inv(y), compute_uv=False)
+                peak = max(abs(50 * (s**2 - 1)))
+                np.testing.assert_allclose(principal_strains(x, aligned),
+                                           principal_strains(x, y), atol=1e-9)
+                values = [100 * np.linalg.norm(x - b) / np.linalg.norm(x)
+                          for b in (y, aligned)] + [peak]
+                cell = reference[:, dm - 1, dn - 1]
+                cell[:] = np.minimum(cell, values)
+        np.testing.assert_allclose(maps, reference, atol=1e-9)
+
+    def test_default_grid(self):
+        maps, winners, count, unique = scan()
+        self.assertEqual((count**2, unique**2), (61504, 324))
+        self.assertTrue(np.isnan(maps[:, 6, :]).all())
+        self.assertTrue(np.isnan(maps[:, :, 6]).all())
+        self.assertTrue(np.all(maps[1][np.isfinite(maps[1])] <= maps[0][np.isfinite(maps[0])] + 1e-9))
+        self.assertEqual(winners[1]["atoms"], 61)
+        self.assertEqual(winners[1]["det"], (3, 5))
+        np.testing.assert_allclose(np.nanmin(maps, axis=(1, 2)),
+                                   [20.01870, 3.80664, 5.15868], atol=1e-5)
+        for row in winners:
+            x = A @ row["M"]
+            y = rotation(np.radians(row["theta"])) @ B @ row["N"]
+            np.testing.assert_allclose(principal_strains(x, y), row["strains"], atol=1e-9)
+
+    def test_display_cap(self):
+        self.assertEqual(CAP, 105)
+        rows = pairs(10, 0)
+        maps = scan()[0]
+        before = maps.copy()
+        for fig in (expansion_plot(rows, 10), joint_plot(pairs(10, optimum()[0]), 10, B),
+                    matrix_plot(maps)):
+            fig.canvas.draw()
+            for ax in fig.axes:
+                if ax.name == "3d":
+                    self.assertEqual(ax.get_zlim()[1], CAP)
+                for image in ax.images:
+                    self.assertEqual(image.get_clim(), (0, CAP))
+            plt.close(fig)
+        np.testing.assert_equal(maps, before)
+        self.assertGreater(max(r["max_abs_strain_pct"] for r in rows), CAP)
+
+    def test_notebook_entry_points(self):
+        for name in ["rotation", "expansion_sy", "rot_exp-sy", "rot_exp_2x2"]:
+            with redirect_stdout(io.StringIO()) as output:
+                entry = runpy.run_path(str(Path(__file__).with_name(name + ".py")))
+                entry["main"](["--no-plot"])
+            self.assertIn("atoms", output.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

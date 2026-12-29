@@ -5,8 +5,8 @@ import numpy as np
 from lattice_metrics import candidate, mismatch, options, optimum, report
 
 
-def main():
-    args, basis = options(__doc__, expansion=False)
+def main(argv=None):
+    args, basis = options(__doc__, argv, expansion=False)
     angles = np.linspace(-180, 180, 3601)
     errors = mismatch(np.radians(angles), 1., basis)
     theta = optimum(basis)[0]
@@ -15,24 +15,11 @@ def main():
     print(f"Maximum mismatch {errors.max():.4f}% at {angles[errors.argmax()]:.1f} deg")
     report([best])
     print("Both principal strains are invariant under rigid rotation.")
-    if args.no_plot:
-        return
-    import matplotlib.pyplot as plt
+    if not args.no_plot or args.save:
+        from figures import rotation_plot, present
 
-    fig, ax = plt.subplots(layout="constrained")
-    ax.plot(angles, errors)
-    ax.scatter(best["theta_deg"], best["mismatch_pct"], color="darkred", zorder=3)
-    ax.set(xlabel="Rotation (deg)", ylabel="Relative Frobenius mismatch (%)", xlim=(-180, 180))
-
-    fig, ax = plt.subplots(layout="constrained")
-    for i, key in enumerate(("strain_min_pct", "strain_max_pct"), 1):
-        value = best[key]
-        ax.axhline(value, color=f"C{i}", label=f"E{i} = {value:+.2f}%")
-    ax.axhspan(100, 110, color="grey", alpha=0.15, label="Above 100%")
-    ax.set(xlabel="Rotation (deg)", ylabel="Principal Green-Lagrange strain (%)",
-           xlim=(-180, 180), ylim=(-5, 110))
-    ax.legend(loc="center")
-    plt.show()
+        present(rotation_plot(angles, errors, best), args)
+    return best
 
 
 if __name__ == "__main__":
