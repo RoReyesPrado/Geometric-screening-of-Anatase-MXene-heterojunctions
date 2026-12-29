@@ -1,26 +1,92 @@
-# Tetragonal–hexagonal lattice matching
+# Lattice matching for TiO₂ / Ti₃C₂
 
-These scripts screen ordered in-plane lattice vectors for anatase TiO₂ and bare Ti₃C₂.
-They print selected candidates and display figures. They write no result files.
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/RoReyesPrado/Systematic-Approach-for-Constructing-Tetragonal-Hexagonal-Heterojunctions/blob/35c04abc42278c56456c26c74fd066798ef32f3a/Quickstart_Colab.ipynb) · [Notebook](Quickstart_Colab.ipynb) · [Methods](#conventions-and-method) · [LaTeX table](docs/screening_table.tex)
 
-## Running the scans
+How much deformation does the closest geometric match require? These four
+searches compare square anatase and hexagonal bare Ti₃C₂ using ordered in-plane
+lattice vectors. The substrate stays fixed.
 
-Use Python 3.10 or later. Keep the scripts and lattice_metrics.py in the same directory.
+![Relative Frobenius mismatch versus rotation and continuous length ratio, with the integer strain map](docs/joint.png)
+
+For isotropic multipliers through 10, **(5, 6)** minimizes mismatch at 25.88%.
+**(7, 10)** reduces peak strain from 56.40% to 25.08%, at the cost of 608 more
+atoms. Gray marks values above 105% in all plots. Calculations and rankings use
+the full values.
+
+## Start in Colab
+
+1. Open the badge above and choose **Runtime → Run all**. A CPU is sufficient.
+2. Read the output below each cell. No manual upload is required.
+3. Change `limit` in section 2 and rerun sections 2 and 3 to explore other cell sizes.
+
+The badge links to a fixed notebook revision. Its setup cell loads the
+[corresponding Python sources](https://github.com/RoReyesPrado/Systematic-Approach-for-Constructing-Tetragonal-Hexagonal-Heterojunctions/tree/70bd75dd1a660c35e48d7513f7760c23e13fbc59) in Colab.
+
+## Run in VS Code
+
+Open the repository folder and select a Python 3.10+ interpreter with **Python: Select Interpreter**.
+Open a new terminal and run the following commands. On Windows, use
+`python3.10` in place of `python` if that is the interpreter you selected.
 
 ```sh
 python -m pip install -r requirements.txt
 python rotation.py
-python expansion_sy.py
-python rot_exp-sy.py
+python expansion_sy.py --limit 10
+python rot_exp-sy.py --limit 10
+python rot_exp_2x2.py --max-index 2 --max-det 8
 python -m unittest -v
 ```
 
-Use `--no-plot` for terminal output alone. Use `--limit 10` to set the inclusive
-upper bound for both integer multipliers in the expansion and joint searches.
-The primitive rotation scan uses 0.1° increments and the joint scan uses 0.5°
-increments over [−180°, 180°]. The reported analytical optimum is checked
-against the sampled minimum. The continuous contour covers 0.5 ≤ r ≤ 1.6,
-where r = m a₂ / (n a₁). Only integer candidates enter the rankings.
+For notebook mode, install the VS Code Python and Jupyter extensions,
+open `Quickstart_Colab.ipynb`, select the same environment as the kernel and
+click **Run All**. Local files take precedence outside Colab.
+
+Use `--no-plot` for console output alone. Append `--save result.pdf` to save a
+new figure in PDF, SVG or PNG format. Existing files are protected.
+No CSV files are written.
+
+## Four search spaces
+
+| Script | Independent variables | Output |
+|---|---|---|
+| [Rotation](rotation.py) | θ in 0.1° steps | Mismatch and signed strain curves |
+| [Expansion](expansion_sy.py) | Integer n, m | Two heat maps at θ = 0° |
+| [Joint](rot_exp-sy.py) | θ in 0.5° steps and integer n, m | Continuous mismatch surface and discrete peak strain |
+| [Matrices](rot_exp_2x2.py) | Ordered 2 × 2 integer matrices M, N | Three discrete surfaces grouped by determinants |
+
+The scalar angle scans cover −180° to 180°. The joint surface uses
+0.5 ≤ r ≤ 1.6 with r = m a₂ / (n a₁). Only integer pairs enter the rankings.
+
+<details>
+<summary>Primitive rotation and integer expansion figures</summary>
+
+![Rotation scan](docs/rotation.png)
+![Expansion heat maps](docs/expansion.png)
+
+</details>
+
+### Integer cell transformations
+
+![Independent minima on the determinant grid](docs/matrix.png)
+
+The positive determinant counts parent cells and scales in-plane area.
+Doubling both cell vectors gives a determinant of four. At determinants
+(3, 5) the model contains 12 × 3 + 5 × 5 = 61 atoms.
+
+With entries from −2 to 2 and positive determinants through 8, the search
+compares 61,504 ordered basis pairs representing 324 pairs of sublattices
+under column Hermite normal form. Different bases may change the ordered
+vector mismatch. The search retains them. Determinant 7 is unattainable
+under these bounds, leaving gaps in the surfaces.
+
+Each tile minimizes one quantity within a determinant pair. The first two
+panels compare zero rotation and optimal rotation. The third gives the
+minimum peak strain common to both branches. For a fixed matrix pair,
+rotation leaves both principal strains invariant. Winners in different
+panels may have different matrices.
+
+The matrix scan is exploratory. Its bounds restrict the search, and it
+does not determine atomic registry, adhesion or stability.
 
 ## Conventions and method
 
@@ -52,8 +118,7 @@ for the Green–Lagrange tensor in crystal elasticity. E1 and E2 are its ordered
 eigenvalues multiplied by 100. The strain objective is max(|E1|, |E2|).
 For fixed n,m the deformation gradient is F(0)Rᵀ. Its singular values and
 principal strains are independent of angle. The joint scan reports the angle
-minimizing mismatch for each pair. Heat maps flag strains above 100% without
-clipping numerical results. Counts assume 12n² + 5m² atoms.
+minimizing mismatch for each pair. The 105% display limit applies to both metrics. Counts assume 12n² + 5m² atoms.
 
 ## Reference results
 
@@ -65,7 +130,7 @@ clipping numerical results. Counts assume 12n² + 5m² atoms.
 | Joint, mismatch | 5 | 6 | 45 | 25.8843 | −14.5327 | +56.4018 | 480 |
 | Joint, strain | 7 | 10 | 45 | 31.9999 | −24.9743 | +25.0771 | 1088 |
 
-Tests compare all 100 pairs against complex-vector rotations and signed strains
-derived from singular stretches. The search covers isotropic integer multiples.
-It excludes general integer transformations, atomic registry, relaxation and
-energetics. Large cell strains limit physical interpretation of these candidates.
+The scalar reference cases use the coordinate basis. Tests compare vector
+residuals in the complex plane, singular stretches and an independent
+SVD alignment on a small integer grid. Local validation used Python 3.10.11,
+NumPy 2.2.6 and Matplotlib 3.10.6.
