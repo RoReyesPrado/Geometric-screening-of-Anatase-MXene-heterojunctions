@@ -18,7 +18,7 @@ def main(argv=None):
     if not args.no_plot or args.save:
         from figures import rotation_plot, present
 
-        present(rotation_plot(angles, errors, best), args)
+        present(rotation_plot(angles, errors, best, paper=args.paper), args)
     return best
 
 

@@ -72,6 +72,8 @@ def options(name, argv, expansion=True):
     parser = argparse.ArgumentParser(description=name)
     if expansion:
         parser.add_argument("--limit", type=int, default=10)
+    else:
+        parser.add_argument("--paper", action="store_true", help="Show only the mismatch curve")
     parser.add_argument("--basis", choices=("coordinates", "canonical"), default="coordinates")
     parser.add_argument("--no-plot", action="store_true")
     parser.add_argument("--save", metavar="PATH", help="Save a new PNG, PDF or SVG")

@@ -11,8 +11,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from figures import CAP, expansion_plot, joint_plot, matrix_plot
-from lattice_metrics import A, B, optimum, pairs, principal_strains, rotation
+from figures import CAP, CMAP, COLOR_LIMIT, rotation_plot, expansion_plot, joint_plot, matrix_plot
+from lattice_metrics import A, B, candidate, mismatch, optimum, pairs, principal_strains, rotation
 from rot_exp_2x2 import column_hnf, integer_matrices, scan
 
 
@@ -71,10 +71,21 @@ class MatrixScreening(unittest.TestCase):
                 if ax.name == "3d":
                     self.assertEqual(ax.get_zlim()[1], CAP)
                 for image in ax.images:
-                    self.assertEqual(image.get_clim(), (0, CAP))
+                    self.assertEqual(image.get_clim(), (0, COLOR_LIMIT))
             plt.close(fig)
         np.testing.assert_equal(maps, before)
         self.assertGreater(max(r["max_abs_strain_pct"] for r in rows), CAP)
+
+    def test_rotation_and_palette(self):
+        self.assertEqual(CMAP.name, "RdYlBu_r")
+        self.assertEqual(COLOR_LIMIT, 100.)
+        angles = np.linspace(-180., 180., 3601)
+        values = mismatch(np.radians(angles), 1.)
+        for paper in (False, True):
+            fig = rotation_plot(angles, values, candidate(1, 1, np.pi/4), paper=paper)
+            self.assertEqual(len(fig.axes), 1 if paper else 2)
+            self.assertGreater(fig.axes[0].get_ylim()[1], values.max())
+            plt.close(fig)
 
     def test_notebook_entry_points(self):
         for name in ["rotation", "expansion_sy", "rot_exp-sy", "rot_exp_2x2"]:

@@ -10,11 +10,12 @@ import numpy as np
 from lattice_metrics import A, mismatch, optimum
 
 CAP = 105.
-INK, TEAL, RED = "#142e47", "#007c79", "#ab3c25"
+INK, BLUE, RED = "#10243d", "#313695", "#a50026"
+COLOR_LIMIT = 100.
 OVER = "#e4e8eb"
-CMAP = plt.get_cmap("viridis").copy()
+CMAP = plt.get_cmap("RdYlBu_r").copy()
 CMAP.set_over(OVER)
-NORM = Normalize(0, CAP)
+NORM = Normalize(0, COLOR_LIMIT)
 TICKS = [0, 25, 50, 75, 105]
 
 
@@ -47,28 +48,32 @@ def panels(titles, width=12, height=5.6, spatial=()):
     return fig, axes
 
 
-def rotation_plot(angles, errors, best):
-    fig, (left, right) = panels(["Relative mismatch", "Principal Green–Lagrange strains"],
-                                height=4.3)
-    for ax in (left, right):
-        ax.set(xlim=(-180, 180), ylim=(0, CAP), xlabel="Rotation angle (deg)",
-               xticks=np.arange(-180, 181, 60), yticks=TICKS)
+def rotation_plot(angles, errors, best, *, paper=False):
+    if paper:
+        fig, (left,) = panels(["Relative mismatch"], width=7, height=4)
+        left.set_title("", loc="left")
+    else:
+        fig, (left, right) = panels(["Relative mismatch", "Principal Green–Lagrange strains"],
+                                    height=4.3)
+    for ax in fig.axes:
+        ax.set(xlim=(-180, 180), xlabel="Rotation angle (deg)", xticks=np.arange(-180, 181, 60))
         ax.grid(color=OVER, linewidth=.7)
         ax.set_axisbelow(True)
-    left.set_ylabel("Frobenius mismatch (%)")
-    left.fill_between(angles, 0, CAP, where=errors > CAP, color=OVER)
-    left.plot(angles, errors, color=TEAL, lw=2.4)
+    left.set(ylabel="Frobenius mismatch (%)", ylim=(0, 190), yticks=np.arange(0, 181, 30))
+    left.plot(angles, errors, color=BLUE, lw=2.3)
     x, y = best["theta_deg"], best["mismatch_pct"]
     left.scatter(x, y, s=42, color=RED, zorder=3)
-    left.annotate(f"{x:+.0f}°   {y:.2f}%", (x, y), xytext=(0, -21),
+    left.annotate(f"{x:+.0f}°   {y:.2f}%", (x, y), xytext=(0, -19),
                   textcoords="offset points", ha="center", color=RED, weight="bold")
-    left.text(.03, .9, ">105%", transform=left.transAxes, color=INK, fontsize=9)
-    right.set_ylabel("Principal strain (%)")
-    for i, (key, color) in enumerate(zip(("strain_min_pct", "strain_max_pct"), (TEAL, RED)), 1):
-        value = best[key]
-        right.axhline(value, lw=2.3, color=color)
-        right.text(-166, value + (6 if i == 1 else -10), f"E{i}   {value:+.2f}%",
-                   color=color, weight="bold")
+    if not paper:
+        right.set(ylabel="Principal strain (%)", ylim=(0, CAP), yticks=TICKS)
+        right.axhspan(COLOR_LIMIT, CAP, color=OVER)
+        for i, key in enumerate(("strain_min_pct", "strain_max_pct"), 1):
+            value = best[key]
+            color = "#576370" if value > COLOR_LIMIT else BLUE
+            right.axhline(value, lw=2.3, color=color)
+            right.text(-166, value + (6 if i == 1 else -10), f"E{i}   {value:+.2f}%",
+                       color=color, weight="bold")
     return fig
 
 
@@ -81,18 +86,18 @@ def heatmap(ax, rows, limit, key):
     ax.set(xlabel="Ti₃C₂ multiplier m", ylabel="TiO₂ multiplier n")
     if limit <= 10:
         for (i, j), v in np.ndenumerate(values):
-            label = ">105" if v > CAP else f"{v:.1f}"
-            color = "white" if v < 56 else INK
+            label = "" if v > COLOR_LIMIT else f"{v:.1f}"
+            color = "white" if v < 18 or v > 82 else INK
             ax.text(j, i, label, ha="center", va="center", fontsize=8, color=color)
     best = min(rows, key=lambda row: (row[key], row["atoms"]))
     ax.add_patch(Rectangle((best["m"] - 1.47, best["n"] - 1.47), .94, .94,
-                           fill=False, edgecolor="#f3693d", linewidth=2.2))
+                           fill=False, edgecolor=INK, linewidth=2.3))
     return image
 
 
 def scale(fig, axes, image):
-    fig.colorbar(image, ax=axes, ticks=TICKS, shrink=.84, pad=.025, label="Percent (%)")
-    fig.supxlabel("Gray: above 105%     ·     Orange outline: minimum in each map",
+    fig.colorbar(image, ax=axes, ticks=[0, 25, 50, 75, 100], shrink=.84, pad=.025, label="Percent (%)")
+    fig.supxlabel("Gray: above 100%     ·     Navy outline: minimum in each map",
                   fontsize=9, color=INK)
 
 
@@ -129,7 +134,7 @@ def joint_plot(rows, limit, basis):
     surface = mismatch(visible, rho, basis)
     ax.plot_surface(np.degrees(visible), ratios, surface, cmap=CMAP, norm=NORM, rstride=1,
                     cstride=1, linewidth=0, antialiased=False)
-    ax.contourf(angles, ratios, z, levels=[CAP, z.max()+1], colors=[OVER],
+    ax.contourf(angles, ratios, z, levels=[COLOR_LIMIT, z.max()+1], colors=[OVER],
                 zdir="z", offset=0)
     spatial_axes(ax, "Angle (deg)", "Length ratio r")
     ax.set(xlim=(-180, 180), ylim=(.5, 1.6), xticks=[-180, -90, 0, 90, 180])
@@ -162,6 +167,6 @@ def matrix_plot(maps):
         u, v = np.unravel_index(np.nanargmin(data), data.shape)
         ax.text2D(.01, .985, f"Minimum {data[u,v]:.2f}%   ·   ({u+1}, {v+1})",
                   transform=ax.transAxes, ha="left", color=INK, weight="semibold")
-    fig.supxlabel("Independent minima at integer determinant pairs     ·     Gray: above 105%     ·     Gaps: no admissible matrix",
+    fig.supxlabel("Independent minima at integer determinant pairs     ·     Gray: above 100%     ·     Gaps: no admissible matrix",
                   fontsize=10, color=INK)
     return fig
