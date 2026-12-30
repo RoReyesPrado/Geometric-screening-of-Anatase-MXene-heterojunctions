@@ -20,7 +20,7 @@ relative Frobenius mismatch, peak absolute principal Green–Lagrange strain and
 
 ![Primitive-cell mismatch and principal strains](docs/rotation.png)
 
-[Expansion](expansion_sy.py) · The navy outlines mark independent minima for 1 ≤ n, m ≤ 10.
+[Expansion](expansion_sy.py) · Search values 1 ≤ n, m ≤ 10 (Symmetric expansion or Isotropic).
 
 ![Expansion at zero rotation](docs/expansion.png)
 
