@@ -1,6 +1,6 @@
-# Lattice matching for TiO₂ / Ti₃C₂
+# Lattice matching for TiO₂ / Ti₃C₂ (Tetragonal - Hexagonal)
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/RoReyesPrado/Systematic-Approach-for-Constructing-Tetragonal-Hexagonal-Heterojunctions/blob/da15a0ca2523f7294ef295aada777207c5a43220/Quickstart_Colab.ipynb) · [Notebook](Quickstart_Colab.ipynb) · [Run locally](#run-in-vs-code) · [LaTeX table](docs/screening_table.tex)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/RoReyesPrado/Systematic-Approach-for-Constructing-Tetragonal-Hexagonal-Heterojunctions/blob/da15a0ca2523f7294ef295aada777207c5a43220/Quickstart_Colab.ipynb) · [Notebook](Quickstart_Colab.ipynb) · [Run locally](#run-in-vs-code) · 
 
 How much strain does a close geometric match require? We hold anatase TiO₂ fixed
 and map the ordered vectors of bare Ti₃C₂ onto the substrate. The searches compare
