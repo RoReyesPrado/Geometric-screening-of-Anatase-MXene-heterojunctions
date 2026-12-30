@@ -1,10 +1,11 @@
 # Lattice matching for TiO₂ / Ti₃C₂ (Tetragonal - Hexagonal)
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/RoReyesPrado/Systematic-Approach-for-Constructing-Tetragonal-Hexagonal-Heterojunctions/blob/da15a0ca2523f7294ef295aada777207c5a43220/Quickstart_Colab.ipynb) · [Notebook](Quickstart_Colab.ipynb) · [Run locally](#run-in-vs-code) · 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/RoReyesPrado/Geometric-screening-of-Anatase-MXene-heterojunctions/blob/3d33474f06ce33f9627a3332e5b2b054d74dbf42/Quickstart_Colab.ipynb) · [Notebook](Quickstart_Colab.ipynb) · [Run locally](#run-in-vs-code)
 
-How much strain does a close geometric match require? We hold anatase TiO₂ fixed
-and map the ordered vectors of bare Ti₃C₂ onto the substrate. The searches compare
-relative Frobenius mismatch, peak absolute principal Green–Lagrange strain and atom count.
+In Colab, choose **Runtime → Run all**. Change `limit` in section 2 to explore larger cells.
+
+Anatase TiO₂ is fixed. Each search reports the mismatch, the largest absolute
+principal Green–Lagrange strain of bare Ti₃C₂ and the atom count.
 
 ## Isotropic supercells
 
@@ -20,7 +21,7 @@ relative Frobenius mismatch, peak absolute principal Green–Lagrange strain and
 
 ![Primitive-cell mismatch and principal strains](docs/rotation.png)
 
-[Expansion](expansion_sy.py) · Search values 1 ≤ n, m ≤ 10 (Symmetric expansion or Isotropic).
+[Expansion](expansion_sy.py) · Isotropic expansion with 1 ≤ n, m ≤ 10.
 
 ![Expansion at zero rotation](docs/expansion.png)
 
@@ -48,41 +49,20 @@ and surfaces. Surface heights stop at 105%. Rankings use the complete data.
 These geometric results are bounded by the search domain. External validation,
 atomic registry and DFT relaxation remain open.
 
-## Start in Colab
-
-1. Open the badge above and choose **Runtime → Run all**. A CPU is sufficient.
-2. Read the output below each cell. No manual upload is required.
-3. Change `limit` in section 2 and rerun sections 2 and 3 to explore other cell sizes.
-
-The badge links to a fixed notebook revision. Its setup cell loads the
-[corresponding Python sources](https://github.com/RoReyesPrado/Systematic-Approach-for-Constructing-Tetragonal-Hexagonal-Heterojunctions/tree/16a5916a11ccdb6bd39ba9fb5f0268fd83ad03c6) in Colab.
-
 ## Run in VS Code
 
-Open the repository folder and select a Python 3.10+ interpreter with **Python: Select Interpreter**.
-Open a new terminal and run the following commands. On Windows, use
-`python3.10` in place of `python` if that is the interpreter you selected.
+Open the project folder, select Python 3.10 or later and run:
 
 ```sh
 python -m pip install -r requirements.txt
 python rotation.py
-python rotation.py --paper
-python expansion_sy.py --limit 10
-python rot_exp-sy.py --limit 10
-python rot_exp_2x2.py --max-index 2 --max-det 8
-python -m unittest -v
+python expansion_sy.py
+python rot_exp-sy.py
+python rot_exp_2x2.py
 ```
 
-For notebook mode, install the VS Code Python and Jupyter extensions,
-open `Quickstart_Colab.ipynb`, select the same environment as the kernel and
-click **Run All**. Local files take precedence outside Colab.
-
-Use `--no-plot` for console output alone. Append `--save result.pdf` to save a
-new figure in PDF, SVG or PNG format. Existing files are protected.
-No CSV files are written.
-
-The rotation scan uses 0.1° steps and the joint scan uses 0.5° steps from −180° to 180°.
-The `--paper` option displays the full mismatch curve alone.
+Use `--save result.pdf` to save a figure or `--no-plot` for console output.
+Use `python rotation.py --paper` for the single-panel rotation figure.
 
 <details>
 <summary>Geometry, references and numerical checks</summary>
@@ -115,14 +95,13 @@ $$E = \tfrac12(F^{\mathsf T}F-I).$$
 See [Clayton, 2025, Eq. (2)](https://doi.org/10.1107/S2053273324011021)
 for the Green–Lagrange tensor in crystal elasticity. E1 and E2 are its ordered
 eigenvalues multiplied by 100. The strain objective is max(|E1|, |E2|).
-For fixed n,m the deformation gradient is F(0)Rᵀ. Its singular values and
-principal strains are independent of angle. The joint scan reports the angle
-minimizing mismatch for each pair. Counts assume 12n² + 5m² atoms.
+For fixed ordered cells, rotation gives $F_\theta=F_0 R^{\mathsf T}$ and
+$E_\theta=R E_0 R^{\mathsf T}$. This rotates the principal directions while
+preserving both eigenvalues. Changing the cell correspondence can change them.
 
-Tests compare complex-vector residuals, singular stretches and an independent
-SVD alignment across all 61,504 ordered pairs. The 147 populated surface values agree
-within 10⁻⁹ percentage points. External benchmarking remains pending. Tested with Python 3.10.11, NumPy 2.2.6
-and Matplotlib 3.10.6.
+The [test suite](tests/) checks the analytical solutions, rotation invariance,
+integer searches and plots. Run `python -m unittest` from the project root
+after changing the code. External benchmarking remains pending.
 
 </details>
 
