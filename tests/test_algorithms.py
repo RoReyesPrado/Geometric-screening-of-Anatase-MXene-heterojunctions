@@ -8,7 +8,7 @@ import numpy as np
 
 from lattice_metrics import A, B, CANONICAL, principal_strains, candidate, mismatch, optimum, pairs
 
-scan = runpy.run_path(str(Path(__file__).with_name("rot_exp-sy.py")))["scan"]
+scan = runpy.run_path(str(Path(__file__).resolve().parents[1] / "rot_exp-sy.py"))["scan"]
 
 
 class Algorithms(unittest.TestCase):
@@ -57,6 +57,14 @@ class Algorithms(unittest.TestCase):
         self.assertEqual(small["mismatch_pct"], large["mismatch_pct"])
         self.assertEqual(large["atoms"], 9 * small["atoms"])
         self.assertAlmostEqual(candidate(1, 2, 1)["strain_min_pct"], small["strain_min_pct"])
+
+    def test_principal_strains_over_rotation_grid(self):
+        angles = np.radians(np.linspace(-180, 180, 3601))
+        rows = [candidate(1, 1, angle) for angle in angles]
+        for key in ("strain_min_pct", "strain_max_pct"):
+            values = [r[key] for r in rows]
+            np.testing.assert_allclose(values, values[0], rtol=0, atol=1e-10)
+        self.assertGreater(np.ptp([r["mismatch_pct"] for r in rows]), 100)
 
     def test_invalid_inputs(self):
         for bad in (True, 0, -1, 1.2):

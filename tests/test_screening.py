@@ -122,7 +122,7 @@ class MatrixScreening(unittest.TestCase):
     def test_notebook_entry_points(self):
         for name in ["rotation", "expansion_sy", "rot_exp-sy", "rot_exp_2x2"]:
             with redirect_stdout(io.StringIO()) as output:
-                entry = runpy.run_path(str(Path(__file__).with_name(name + ".py")))
+                entry = runpy.run_path(str(Path(__file__).resolve().parents[1] / (name + ".py")))
                 entry["main"](["--no-plot"])
             self.assertIn("atoms", output.getvalue())
 
